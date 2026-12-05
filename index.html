@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ElectroMart CCC</title>
+  <meta name="theme-color" content="#003058">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+</head>
+<body>
+  <header>
+    <h1>ElectroMart cash conversion cycle</h1>
+    <p class="sub">FIN 4150 · Chapter 14: Working Capital Policy</p>
+  </header>
+
+  <main>
+    <p id="status" class="status">Loading data…</p>
+
+    <section>
+      <h2>Day counts</h2>
+      <p class="note">Uses a <span id="days-in-year">365</span>-day year.</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Measure</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr>
+        </thead>
+        <tbody id="days-body"></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Cash freed by each lever</h2>
+      <p class="note">A drop in an asset frees cash, and so does a rise in accounts payable. The check column works it out from the days instead.</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Lever</th><th scope="col">From balance sheets</th><th scope="col">Check with days</th></tr>
+        </thead>
+        <tbody id="cash-body"></tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Levers</h2>
+      <p class="note">Move a slider to change the days. Revenue and COGS stay at their Before values.</p>
+      <div class="buttons">
+        <button type="button" id="set-before">Set to Before</button>
+        <button type="button" id="set-after">Set to After</button>
+      </div>
+
+      <div class="lever">
+        <label for="lever-dio">Days inventory outstanding (DIO)</label>
+        <output id="out-dio" for="lever-dio"></output>
+        <input type="range" id="lever-dio" min="0" max="150" step="any">
+      </div>
+      <div class="lever">
+        <label for="lever-dso">Days sales outstanding (DSO)</label>
+        <output id="out-dso" for="lever-dso"></output>
+        <input type="range" id="lever-dso" min="0" max="120" step="any">
+      </div>
+      <div class="lever">
+        <label for="lever-dpo">Days payables outstanding (DPO)</label>
+        <output id="out-dpo" for="lever-dpo"></output>
+        <input type="range" id="lever-dpo" min="0" max="120" step="any">
+      </div>
+
+      <h3>Results</h3>
+      <table>
+        <tbody>
+          <tr class="total"><td>Cash conversion cycle</td><td id="res-ccc"></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Balances these days imply</h3>
+      <table>
+        <thead><tr><th scope="col">Balance</th><th scope="col">Before</th><th scope="col">With levers</th><th scope="col">Cash freed</th></tr></thead>
+        <tbody id="lever-body"></tbody>
+      </table>
+
+      <h3>Bank line and suppliers</h3>
+      <table>
+        <tbody>
+          <tr><td>Interest saved each year <span class="small">(assumes every freed dollar pays down the bank line; in the case, part of the cash was kept)</span></td><td id="res-interest"></td></tr>
+          <tr><td>Days paid past the net <span id="net-days"></span>-day due date</td><td id="res-late"></td></tr>
+          <tr><td>Annual cost of skipping the <span id="disc-pct"></span> discount</td><td id="res-disc"></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="ccc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
