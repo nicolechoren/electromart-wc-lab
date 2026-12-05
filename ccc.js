@@ -103,9 +103,60 @@ function cashFreedFromDays(beforeDays, afterDays, before, days) {
   return f;
 }
 
+// ---- Levers (Part C) ----
+// Revenue and COGS stay at their Before values. A lever sets the days,
+// and the balance it implies is days × annual COGS (or revenue) / days in year.
+function impliedBalances(levers, before, days) {
+  return {
+    inventory: levers.dio * before.cogs / days,
+    accounts_receivable: levers.dso * before.revenue / days,
+    accounts_payable: levers.dpo * before.cogs / days,
+  };
+}
+
+// Cash freed compared with Before, for the balances the levers imply.
+function leverCashFreed(levers, before, days) {
+  const implied = impliedBalances(levers, before, days);
+  return cashFreed(before, Object.assign({}, before, implied));
+}
+
+// Interest saved each year if every freed dollar pays down the bank line.
+// Paydown can't exceed the bank line's Before balance. If cash freed is
+// negative, ElectroMart borrows more, so the "saving" is negative.
+function interestSaved(cashFreedTotal, bankLineBefore, rate) {
+  const change = cashFreedTotal >= 0 ? Math.min(cashFreedTotal, bankLineBefore) : cashFreedTotal;
+  return change * rate;
+}
+
+// Days paid after the net due date; never less than zero.
+function daysPastDue(dpoDays, netDays) { return Math.max(0, dpoDays - netDays); }
+
+// Nominal annual cost of skipping a supplier discount:
+// d / (1 − d) × days in year / (days paid − discount days).
+// Returns null when ElectroMart pays within the discount period (it takes the discount).
+function discountCost(dpoDays, discount, discountDays, days) {
+  if (dpoDays <= discountDays) return null;
+  return discount / (1 - discount) * days / (dpoDays - discountDays);
+}
+
+// Everything the lever panel shows, in one call.
+function leverResults(levers, before, assumptions) {
+  const days = assumptions.days_in_year;
+  const freed = leverCashFreed(levers, before, days);
+  return {
+    ccc: ccc(levers.dio, levers.dso, levers.dpo),
+    balances: impliedBalances(levers, before, days),
+    freed: freed,
+    interestSaved: interestSaved(freed.total, before.notes_payable, assumptions.bank_rate),
+    daysPastDue: daysPastDue(levers.dpo, assumptions.net_days),
+    discountCost: discountCost(levers.dpo, assumptions.supplier_discount, assumptions.discount_days, days),
+  };
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     parseCsvLine, parseCsv, readStatements, readAssumptions,
     dio, dso, dpo, ccc, dayCounts, cashFreed, cashFreedFromDays,
+    impliedBalances, leverCashFreed, interestSaved, daysPastDue, discountCost, leverResults,
   };
 }

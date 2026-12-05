@@ -52,6 +52,68 @@ function render(statements, assumptions) {
   );
 }
 
+const fmtPct = (x) => (x * 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+
+// ---- Levers (Part C) ----
+function setupLevers(statements, assumptions) {
+  const days = assumptions.days_in_year;
+  const before = statements.before;
+  const beforeDays = dayCounts(statements.before, days);
+  const afterDays = dayCounts(statements.after, days);
+  const sliders = {
+    dio: document.getElementById("lever-dio"),
+    dso: document.getElementById("lever-dso"),
+    dpo: document.getElementById("lever-dpo"),
+  };
+
+  document.getElementById("net-days").textContent = assumptions.net_days;
+  document.getElementById("disc-pct").textContent = fmtPct(assumptions.supplier_discount).replace(".00", "");
+
+  // Make sure each slider's range reaches the Before and After values.
+  Object.keys(sliders).forEach((k) => {
+    const need = Math.max(beforeDays[k], afterDays[k]);
+    if (need > Number(sliders[k].max)) sliders[k].max = String(Math.ceil(need * 1.5));
+  });
+
+  function update() {
+    const levers = {
+      dio: Number(sliders.dio.value),
+      dso: Number(sliders.dso.value),
+      dpo: Number(sliders.dpo.value),
+    };
+    const r = leverResults(levers, before, assumptions);
+
+    document.getElementById("out-dio").textContent = fmtDays(levers.dio) + " days";
+    document.getElementById("out-dso").textContent = fmtDays(levers.dso) + " days";
+    document.getElementById("out-dpo").textContent = fmtDays(levers.dpo) + " days";
+    document.getElementById("res-ccc").textContent = fmtDays(r.ccc) + " days";
+
+    document.getElementById("lever-body").replaceChildren(
+      row(["Inventory", fmtDollars(before.inventory), fmtDollars(r.balances.inventory), fmtDollars(r.freed.inventory)]),
+      row(["Accounts receivable", fmtDollars(before.accounts_receivable), fmtDollars(r.balances.accounts_receivable), fmtDollars(r.freed.receivables)]),
+      row(["Accounts payable", fmtDollars(before.accounts_payable), fmtDollars(r.balances.accounts_payable), fmtDollars(r.freed.payables)]),
+      row(["Total cash freed", "", "", fmtDollars(r.freed.total)], "total"),
+    );
+
+    document.getElementById("res-interest").textContent = fmtDollars(r.interestSaved);
+    document.getElementById("res-late").textContent = fmtDays(r.daysPastDue) + " days";
+    document.getElementById("res-disc").textContent =
+      r.discountCost === null ? "Takes the discount" : fmtPct(r.discountCost);
+  }
+
+  function setTo(d) {
+    sliders.dio.value = String(d.dio);
+    sliders.dso.value = String(d.dso);
+    sliders.dpo.value = String(d.dpo);
+    update();
+  }
+
+  Object.values(sliders).forEach((s) => s.addEventListener("input", update));
+  document.getElementById("set-before").addEventListener("click", () => setTo(beforeDays));
+  document.getElementById("set-after").addEventListener("click", () => setTo(afterDays));
+  setTo(beforeDays);
+}
+
 async function start() {
   const status = document.getElementById("status");
   try {
@@ -59,7 +121,10 @@ async function start() {
       loadCsv("data/electromart.csv"),
       loadCsv("data/assumptions.csv"),
     ]);
-    render(readStatements(stmtRows), readAssumptions(assumRows));
+    const statements = readStatements(stmtRows);
+    const assumptions = readAssumptions(assumRows);
+    render(statements, assumptions);
+    setupLevers(statements, assumptions);
     status.hidden = true;
   } catch (err) {
     status.textContent = err.message;
